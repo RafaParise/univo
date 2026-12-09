@@ -194,6 +194,15 @@ pub fn escrever(b: &Banco, pasta: &Path, agora: i64) -> rusqlite::Result<Vec<Str
             }
             let _ = writeln!(md);
         }
+        // 09/12/2026: sinais cruzados hora a hora (bateria/calor por rede, Bluetooth x Wi-Fi); src/correlacao.rs
+        let cor = crate::correlacao::linhas(&crate::correlacao::horas(b, &disp, agora - 7 * 86_400)?);
+        if !cor.is_empty() {
+            let _ = writeln!(md, "## Correlações (7 dias, médias por hora)\n");
+            for l in &cor {
+                let _ = writeln!(md, "- {l}");
+            }
+            let _ = writeln!(md);
+        }
         for (titulo, janela) in [("Últimas 24 h", 86_400), ("Últimos 7 dias", 7 * 86_400)] {
             let linhas = tabela_metricas(b, &disp, agora - janela)?;
             if linhas.is_empty() {

@@ -563,3 +563,86 @@ def test_resumo_de_telemetria_entra_no_saber_sem_copia(tmp_path):
     achados = saber.buscar("bateria temperatura", banco=banco)
     assert achados and achados[0][0] == "telemetria-tel-a12"
     assert not saber.buscar("porque nao", banco=banco)
+
+
+# ---- Univo Chat do PC (web.py, 09/12/2026) ----
+def _chat(monkeypatch, tmp_path, respostas):
+    import threading
+    import urllib.request
+    from univo import web
+
+    class Falsa:
+        def __init__(self, trab, arquivo):
+            self.arquivo = arquivo or (config.DADOS / "sessoes" / "20261209-100000.jsonl")
+            self.trab, self.escrever, self.mostrar = trab, trab.escrever, trab.mostrar
+            self.caixa = type("C", (), {"perguntar": trab.perguntar})()
+
+        def perguntar(self, texto):
+            self.mostrar("ferramenta", "ler", {"caminho": "x"}, "falso")
+            if texto == "apaga":
+                return "apaguei" if self.caixa.perguntar("apagar x?") else "nao apaguei"
+            self.escrever("parcial ")
+            return respostas.get(texto, "ok: " + texto)
+
+    srv = web.Servidor(cfg={}, fabrica=Falsa)
+    httpd = web.criar_http(srv, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+
+    def chamar(caminho, corpo=None, token=srv.token, host=None):
+        req = urllib.request.Request(base + caminho, data=None if corpo is None else json.dumps(corpo).encode(),
+                                     headers={"X-Univo": token, "Content-Type": "application/json"})
+        if host:
+            req.add_header("Host", host)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+    return srv, httpd, chamar
+
+
+def _espera_chat(chamar, tid):
+    import time
+    for _ in range(100):
+        e = json.loads(chamar(f"/api/trabalho?id={tid}")[1])
+        if e["pronto"] or e["pergunta"]:
+            return e
+        time.sleep(0.05)
+    raise AssertionError("trabalho nao terminou")
+
+
+def test_chat_pc_conversa_e_travas(monkeypatch, tmp_path):
+    srv, httpd, chamar = _chat(monkeypatch, tmp_path, {"oi": "ola, Rafael"})
+    try:
+        st, corpo = chamar("/", token="")
+        assert st == 200 and srv.token.encode() in corpo  # a pagina leva o token
+        assert chamar("/api/sessoes", token="errado")[0] == 403  # sem token certo: nada
+        assert chamar("/", host="evil.example:80")[0] == 403  # DNS rebinding: Host estranho barrado
+        tid = json.loads(chamar("/api/pedir", {"texto": "oi"})[1])["id"]
+        e = _espera_chat(chamar, tid)
+        assert e["final"] == "ola, Rafael" and e["ferramentas"] and e["nome"] == "20261209-100000"
+        # pergunta de confirmacao vira Sim/Nao na tela
+        tid = json.loads(chamar("/api/pedir", {"nome": "20261209-100000", "texto": "apaga"})[1])["id"]
+        e = _espera_chat(chamar, tid)
+        assert e["pergunta"] == "apagar x?"
+        chamar("/api/responder", {"id": tid, "sim": True})
+        assert _espera_chat(chamar, tid)["final"] == "apaguei"
+        assert chamar("/api/pedir", {"texto": "  "})[0] == 400
+        assert chamar("/api/sessao?nome=../../etc/passwd")[1] == b'{"mensagens": []}'
+    finally:
+        httpd.shutdown()
+
+
+def test_chat_pc_mostra_so_falas_da_sessao(tmp_path):
+    from univo import web
+    pasta = config.DADOS / "sessoes"
+    pasta.mkdir(parents=True)
+    linhas = [{"role": "system", "content": "s"}, {"role": "user", "content": "oi"},
+              {"role": "user", "content": "(Trechos do SEU saber offline ...)"},
+              {"role": "assistant", "content": "", "tool_calls": [{}]}, {"role": "tool", "content": "x"},
+              {"role": "assistant", "content": "ola"}]
+    (pasta / "chat-3.jsonl").write_text("\n".join(json.dumps(m) for m in linhas), encoding="utf-8")
+    srv = web.Servidor(cfg={}, fabrica=lambda *a: None)
+    assert srv.lista() == [{"nome": "chat-3", "titulo": "chat-3 oi"}]
+    assert srv.mensagens("chat-3") == [{"quem": "voce", "texto": "oi"}, {"quem": "univo", "texto": "ola"}]

@@ -15,6 +15,7 @@ univo -p "pedido"         # uma pergunta e sai
 univo status              # provedores, chave (sim/não, nunca o valor) e saber
 univo saber buscar "portao das contas"
 univo saber importar      # atualiza o saber a partir dos projetos (redigido, sem dado pessoal)
+univo chat                # Univo Chat do PC: janela no navegador (menu "Univo Chat"; no Windows, bin/univo-chat.cmd)
 univo --retomar           # continua a última conversa
 ```
 

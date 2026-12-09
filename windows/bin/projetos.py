@@ -334,6 +334,13 @@ FORA_DO_REGISTRO = {
     "Criador De Apps Pedagógicos": "copia velha do ARENA (no Windows o nome vinha corrompido); o ARENA certo e arena-console",
     "ordoc-alunos-site": "painel publico gerado pelo ordoc (ferramentas/publicar_painel.py); nao se edita a mao",
     "ordoc-publico": "nucleo aberto do Ordoc (repositorio publico); mudancas passam pelo projeto ordoc",
+    # 09/12/2026: vitrines PUBLICAS geradas por filtro (lista permitida + trocas + varredura); nunca se editam a mao
+    "android-embedded": "vitrine publica do Android Embeeded (scripts/publicar.py da casa-mae); release v2026.12.09",
+    "android-root": "vitrine publica do root com Magisk (scripts/publicar-root.py da casa-mae); release v2026.12.09",
+    "univo": "vitrine publica do Univo: core, windows, telemetria, unificado (univo-core/bin/publicar-vitrine.py)",
+    "univo-injecao": "vitrine publica do app do carro (carro-diag/ferramentas/publicar.py); release v0.1.0",
+    "windows-embedded": "vitrine publica do WinOptimizador + SSD portatil + janela no Linux (Windows 10 Embeeded/ferramentas/publicar.py)",
+    "LEIA-ME.md": "mapa rapido dos projetos (copia do memoria/MAPA-PROJETOS.md da casa-mae)",
 }
 
 EXT_TEXTO = {".py", ".js", ".mjs", ".ts", ".rs", ".html", ".htm", ".css", ".md", ".txt", ".json", ".yaml", ".yml", ".toml", ".ini",

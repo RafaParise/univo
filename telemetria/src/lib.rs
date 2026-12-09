@@ -11,6 +11,7 @@ pub mod agregador;
 pub mod android;
 pub mod banco;
 pub mod coleta;
+pub mod correlacao;
 pub mod fortigate;
 pub mod ia;
 pub mod motor;

@@ -8,6 +8,7 @@
   univo saber importar|construir|buscar "texto"
   univo status | univo sessoes
   univo agenda criar|listar|ver|rodar|pausar|apagar|ligar   tarefas em hora marcada (no lugar do hermes cron)
+  univo chat [--sem-abrir]      Univo Chat do PC: pagina local 127.0.0.1:20150 (mesmas sessoes e travas; web.py)
   univo avaliar [-m provedor]   bateria de 8 tarefas reais com conferencia (boletim em memoria/AVALIACOES.md)
 """
 import argparse
@@ -91,6 +92,9 @@ def main(argv=None):
     if argv[:1] == ["agenda"]:  # opcoes proprias (-m, --pode-agir): fora do argparse geral
         from . import agenda
         return agenda.comando(argv[1:])
+    if argv[:1] == ["chat"]:  # 09/12/2026: Univo Chat do PC (pagina local; web.py)
+        from . import web
+        return web.comando(argv[1:])
     ap = argparse.ArgumentParser(prog="univo", description="univo-core: a IA independente do Rafael")
     ap.add_argument("-p", "--pedido")
     ap.add_argument("-m", "--modelo")
