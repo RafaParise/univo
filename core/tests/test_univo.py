@@ -616,7 +616,7 @@ def test_chat_pc_conversa_e_travas(monkeypatch, tmp_path):
     srv, httpd, chamar = _chat(monkeypatch, tmp_path, {"oi": "ola, Rafael"})
     try:
         st, corpo = chamar("/", token="")
-        assert st == 200 and srv.token.encode() in corpo  # a pagina leva o token
+        assert st == 200 and srv.token.encode() not in corpo  # a pagina NUNCA leva o token (so o endereco de abertura)
         assert chamar("/api/sessoes", token="errado")[0] == 403  # sem token certo: nada
         assert chamar("/", host="evil.example:80")[0] == 403  # DNS rebinding: Host estranho barrado
         tid = json.loads(chamar("/api/pedir", {"texto": "oi"})[1])["id"]
@@ -646,3 +646,14 @@ def test_chat_pc_mostra_so_falas_da_sessao(tmp_path):
     srv = web.Servidor(cfg={}, fabrica=lambda *a: None)
     assert srv.lista() == [{"nome": "chat-3", "titulo": "chat-3 oi"}]
     assert srv.mensagens("chat-3") == [{"quem": "voce", "texto": "oi"}, {"quem": "univo", "texto": "ola"}]
+
+
+def test_chat_pc_token_so_do_dono(tmp_path):
+    import os
+    import stat
+    from univo import web
+    arq = web.gravar_token("abc123")
+    assert web.ler_token() == "abc123"
+    if os.name != "nt":
+        assert stat.S_IMODE(arq.stat().st_mode) == 0o600
+

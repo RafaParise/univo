@@ -7,9 +7,10 @@ celular funciona). Só biblioteca padrão; roda igual no Linux e no Windows.
   univo chat              abre o servidor (127.0.0.1:20150) e o navegador
   univo chat --sem-abrir  só o servidor
 
-Segurança: escuta só em 127.0.0.1; toda chamada à API exige o cabeçalho X-Univo com o token desta execução (a página
-recebe o token embutido; outro site no navegador não consegue mandar o cabeçalho sem preflight, que não é atendido) e o
-Host certo (contra DNS rebinding). Pergunta de confirmação de ferramenta (o "Autoriza?" do terminal) vira botões Sim/Não;
+Segurança: escuta só em 127.0.0.1; toda chamada à API exige o cabeçalho X-Univo com o token desta execução e o Host
+certo (contra DNS rebinding). O token NUNCA vai na página: chega ao navegador só no endereço de abertura, depois do "#"
+(o fragmento não sai do navegador), e fica num arquivo que só o dono lê (DADOS/chat.token, 0600) para a 2ª abertura.
+Outro programa local que baixe a página não ganha o token; outro site não manda o cabeçalho sem preflight (não atendido). Pergunta de confirmação de ferramenta (o "Autoriza?" do terminal) vira botões Sim/Não;
 sem resposta em 5 min = Não.
 """
 import http.server
@@ -146,8 +147,29 @@ class Servidor:
         return tid
 
 
-def _pagina(token):
-    return PAGINA.replace("__TOKEN__", token)
+ARQ_TOKEN = "chat.token"
+
+
+def gravar_token(token):
+    """Token desta execução num arquivo só do dono (a 2ª abertura do atalho lê daqui)."""
+    import os
+    arq = config.DADOS / ARQ_TOKEN
+    arq.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(arq, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(token)
+    try:
+        os.chmod(arq, 0o600)
+    except OSError:
+        pass
+    return arq
+
+
+def ler_token():
+    try:
+        return (config.DADOS / ARQ_TOKEN).read_text().strip()
+    except OSError:
+        return ""
 
 
 def criar_http(srv, porta=PORTA):
@@ -180,7 +202,7 @@ def criar_http(srv, porta=PORTA):
             if not self._ok_host():
                 return self._resp(403, {"erro": "host"})
             if u.path == "/":
-                return self._resp(200, _pagina(srv.token).encode("utf-8"), "text/html; charset=utf-8")
+                return self._resp(200, PAGINA.encode("utf-8"), "text/html; charset=utf-8")
             if u.path == "/fonte.ttf":
                 for f in FONTES:
                     if f.is_file():
@@ -234,16 +256,18 @@ def comando(argv):
     porta = PORTA
     url = f"http://127.0.0.1:{porta}/"
     try:
-        httpd = criar_http(Servidor(conectores=mcp.Conectores(config.carregar())), porta)
+        srv = Servidor(conectores=mcp.Conectores(config.carregar()))
+        httpd = criar_http(srv, porta)
     except OSError:
-        # já aberto: só mostra a janela
+        # já aberto: só mostra a janela, com o token que o servidor aberto gravou
         print(f"univo chat já está aberto em {url}")
         if abrir:
-            _abrir(url)
+            _abrir(f"{url}#t={ler_token()}")
         return 0
-    print(f"univo chat em {url}  (Ctrl+C fecha)")
+    gravar_token(srv.token)
+    print(f"univo chat em {url}  (Ctrl+C fecha; o token está em {config.DADOS / ARQ_TOKEN})")
     if abrir:
-        threading.Timer(0.6, _abrir, args=(url,)).start()
+        threading.Timer(0.6, _abrir, args=(f"{url}#t={srv.token}",)).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -297,7 +321,9 @@ button:hover,button:focus{background:#0078D4;outline:none}
 <form id="form"><textarea id="t" placeholder="Escreva e aperte Enter (Shift+Enter = nova linha)"></textarea><button>Enviar</button></form>
 </div></div>
 <script>
-const T="__TOKEN__";let nome=null,trab=null;
+const m=location.hash.match(/t=([A-Za-z0-9_-]+)/);if(m){sessionStorage.setItem("ut",m[1]);history.replaceState(null,"","/")}
+const T=sessionStorage.getItem("ut")||"";let nome=null,trab=null;
+if(!T)document.addEventListener("DOMContentLoaded",()=>{document.getElementById("msgs").textContent="Abra pelo atalho Univo Chat (o endereço sozinho não traz a chave)."});
 const H={"X-Univo":T,"Content-Type":"application/json"};
 const $=id=>document.getElementById(id);
 function bolha(quem,texto,cls){const d=document.createElement("div");d.className="m "+(cls||quem);d.textContent=texto;$("msgs").appendChild(d);$("msgs").scrollTop=1e9;return d}
