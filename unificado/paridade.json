@@ -1,0 +1,17 @@
+[
+ {"nome": "Cores preto e azul do Univo", "pc": "grep -q 'ColorScheme=RetroTerminal' ~/.config/kdeglobals", "cel": "test -d /data/adb/modules/a12-retro"},
+ {"nome": "Fonte pixel do sistema", "pc": "grep -q '^font=PxPlus' ~/.config/kdeglobals", "cel": "grep -q ^FONTE=1 /data/adb/a12-retro/retro.conf"},
+ {"nome": "Icones em pixel art", "pc": "test \"$(kreadconfig6 --file kdeglobals --group Icons --key Theme)\" = UnivoPixel", "cel": "pm path br.embeeded.icones", "nota": "no celular depende de um launcher que aceite pacote de icones"},
+ {"nome": "Telemetria continua", "pc": "systemctl --user is-active -q univo-telemetria", "cel": "pidof a12m"},
+ {"nome": "Uso de cada app no banco", "pc": "test -s ~/.local/share/univo-telemetria/tel.db", "cel": "test -f /data/adb/univo-sistema.pid"},
+ {"nome": "IA (comando ia / Univo)", "pc": "systemctl --user is-active -q omniroute", "cel": "ls /data/data/com.termux/files/home/bin/ia /data/data/com.termux/files/usr/bin/ia /data/data/com.termux/files/home/.local/bin/ia 2>/dev/null | grep -q ia"},
+ {"nome": "Antivirus", "pc": "systemctl --user is-active -q guarda", "cel": "", "nota": "o ClamAV do PC varre a copia e os arquivos do celular (memoria/ANTIVIRUS.md); no celular, Play Protect"},
+ {"nome": "Bloqueio de anuncio e rastreio", "pc": "systemctl --user is-active -q adguardhome", "cel": "test -d /data/adb/modules/hosts || pm path org.adaway"},
+ {"nome": "VPN Tailscale", "pc": "command -v tailscale", "cel": "pm path com.tailscale.ipn"},
+ {"nome": "KDE Connect", "pc": "command -v kdeconnect-cli", "cel": "pm path org.kde.kdeconnect_tp"},
+ {"nome": "LocalSend", "pc": "flatpak info org.localsend.localsend_app", "cel": "pm path org.localsend.localsend_app"},
+ {"nome": "Acesso remoto", "pc": "ss -ltn | grep -q ':3389 '", "cel": "test -f /data/adb/service.d/50-adb-wifi.sh", "nota": "PC por RDP (o Rafael cria o usuario); celular por ADB na 5555"},
+ {"nome": "Ponte PC e celular", "pc": "systemctl --user is-active -q ponte-pc", "cel": "test -d /data/data/com.termux/files/home"},
+ {"nome": "Terminal com as ferramentas", "pc": "command -v git python3", "cel": "test -x /data/data/com.termux/files/usr/bin/bash"},
+ {"nome": "Copia de seguranca", "pc": "systemctl --user is-active -q backup-drive.timer", "cel": "", "nota": "copia-a12.py e scripts/root/backup-root.py rodam no PC"}
+]

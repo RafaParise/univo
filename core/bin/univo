@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# univo - abre o univo-core (a IA independente do Rafael) de qualquer pasta
+AQUI=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+exec env PYTHONPATH="$AQUI${PYTHONPATH:+:$PYTHONPATH}" python3 -m univo "$@"

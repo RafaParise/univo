@@ -1,0 +1,13 @@
+[package]
+name = "univo-tel"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde_json = "1.0.154"
+sysinfo = "0.40.4"
+
+# 30/11/2026: o PC tambem roda Linux; a API do Windows so entra no Windows (o resto do codigo ja usa #[cfg(windows)])
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Performance", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Services", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }

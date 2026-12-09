@@ -1,0 +1,12 @@
+{
+    "preto": "#000000",
+    "azul": "#0078D4",
+    "cinza": "#909090",
+    "branco": "#FFFFFF",
+    "fonte": "PxPlus IBM VGA 8x16",
+    "vale_para": [
+        "pc",
+        "celular"
+    ],
+    "regra": "Rafael, 02/12/2026: pixel art preto e azul do Univo nos dois; interior dos apps nao muda"
+}

@@ -1,0 +1,11 @@
+name: univo-status
+version: 1.0.0
+description: >
+  Mensagens de status do Univo (TARS + House + Alfred) no Hermes, iguais as do celular: a 1a frase do spinner
+  reage ao assunto do pedido (classificacao por palavras-chave, sem chamar modelo) e as seguintes giram pelo
+  catalogo unico enquanto o modelo ou a ferramenta trabalham; o giro para quando a resposta chega ou o turno e
+  cancelado. Catalogo e logica: status_univo.py e frases-status.json (fonte na casa-mae C:\Android Embeeded).
+author: Rafael Parise Passos
+kind: standalone
+provides_hooks:
+  - pre_llm_call
