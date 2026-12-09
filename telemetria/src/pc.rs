@@ -45,6 +45,8 @@ pub fn fontes() -> Vec<Box<dyn Fonte>> {
         v.push(Box::new(SensoresLinux::default()));
         v.push(Box::new(ErrosLinux::default()));
         v.push(Box::new(FrenteLinux::default()));
+        // 09/12/2026: Sunshine/Moonlight e KRDP (pareamento que não conclui, erros, portas); src/remoto.rs
+        v.push(Box::new(crate::remoto::Remoto::default()));
     }
     // provedores de IA do OmniRoute que falham, com o codigo (08/12/2026); sem OmniRoute no PC a fonte so nao conta nada
     v.push(Box::new(crate::ia::IaOmniroute::default()));

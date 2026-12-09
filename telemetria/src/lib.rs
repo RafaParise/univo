@@ -17,6 +17,7 @@ pub mod motor;
 pub mod pc;
 pub mod pc_dispositivos;
 pub mod privacidade;
+pub mod remoto;
 pub mod resumo;
 pub mod spool;
 

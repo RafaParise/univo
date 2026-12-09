@@ -77,7 +77,7 @@ pub fn alertas(b: &Banco, disp: &str, agora: i64) -> rusqlite::Result<Vec<String
                 SUM(json_extract(detalhe,'$.arquivos')), SUM(json_extract(detalhe,'$.mb'))
          FROM evento WHERE disp = ?1 AND ts >= ?2
            AND tipo IN ('bateria_economia','sd_gerente','modo_banco','faz_frase','viagem','viagem_na_interna',
-                        'espaco_baixo','cabo_preferido')
+                        'espaco_baixo','cabo_preferido','remoto')
          GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
     )?;
     let ev: Vec<(String, Option<String>, Option<String>, i64, Option<f64>, Option<f64>)> = st
@@ -90,7 +90,7 @@ pub fn alertas(b: &Banco, disp: &str, agora: i64) -> rusqlite::Result<Vec<String
                 COALESCE(json_extract(detalhe,'$.motivo'), json_extract(detalhe,'$.app')) AS por, COUNT(*)
          FROM evento WHERE disp = ?1 AND ts >= ?2 AND por IS NOT NULL
            AND tipo IN ('bateria_economia','sd_gerente','modo_banco','faz_frase','viagem','viagem_na_interna',
-                        'espaco_baixo','cabo_preferido')
+                        'espaco_baixo','cabo_preferido','remoto')
          GROUP BY 1, 2, 3 ORDER BY 4 DESC, 3",
     )?;
     let por: Vec<(String, String, String, i64)> = st2
@@ -123,6 +123,11 @@ pub fn alertas(b: &Banco, disp: &str, agora: i64) -> rusqlite::Result<Vec<String
             ("cabo_preferido", "wifi_desligado", _) => format!("rede: {n} vez(es) o Wi-Fi foi desligado porque o cabo tinha internet"),
             ("viagem_na_interna", _, _) => format!("ALERTA: {n} viagem(ns) tentaram gravar na memoria interna (parado pelo cel)"),
             ("espaco_baixo", _, _) => format!("ALERTA: {n} aviso(s) de celular quase cheio"),
+            ("remoto", "pareamento", Some("falhou")) => format!("ACESSO REMOTO: {n} pareamento(s) do Moonlight NAO concluido(s){m}. O PIN que o Moonlight mostra se digita NO PC, em https://localhost:47990 (fora de casa: entre pelo aFreeRDP e abra esse endereco no Chromium do PC); o painel nao abre pelo celular de fora da rede de casa"),
+            ("remoto", "pareamento", _) => format!("acesso remoto: {n} pareamento(s) do Moonlight concluido(s)"),
+            ("remoto", "pareamento_pedido", _) => format!("acesso remoto: o Moonlight pediu pareamento {n}x"),
+            ("remoto", "conectou", _) => format!("acesso remoto: {n} sessao(oes) do Moonlight"),
+            ("remoto", "erro", _) => format!("Sunshine: {n} tipo(s) de erro/aviso no log{m} (detalhe: ~/.config/sunshine/sunshine.log)"),
             ("cabo_preferido", "sem_internet_no_cabo", _) => format!("rede: {n} vez(es) o cabo nao tinha internet (ficou no Wi-Fi)"),
             (t, a2, _) => format!("{t} {a2}: {n}x{m}"),
         };
@@ -156,6 +161,11 @@ pub fn alertas(b: &Banco, disp: &str, agora: i64) -> rusqlite::Result<Vec<String
             let rotulo = if cod.chars().all(|c| c.is_ascii_digit()) && !cod.is_empty() { format!("HTTP {cod}") } else { cod.clone() };
             a.push(format!("IA: o provedor {prov} falhou {erro:.0} de {:.0} chamadas ({rotulo}: {}); o combo o poe depois dos que respondem",
                            ok + erro, crate::ia::explicar_codigo(&cod)));
+        }
+    }
+    if let Some(x) = mn("remoto.sunshine_ouvindo") {
+        if disp == "pc" && x < 1.0 {
+            a.push("ALERTA: o Sunshine ficou fora do ar (porta 47989 fechada): o Moonlight nao conecta; `systemctl --user restart app-dev.lizardbyte.app.Sunshine`".to_string());
         }
     }
     if adb_fora > adb_volta {

@@ -215,7 +215,9 @@ pub fn ip_da_tailnet(json: &str) -> Option<String> {
             par.get("DNSName").and_then(Value::as_str).unwrap_or("")
         )
         .to_ascii_lowercase();
-        if !nome.contains("samsung-a12") {
+        // 09/12/2026: depois do root o aparelho voltou à tailnet como "galaxy-a12" e o coletor perdia o celular fora de
+        // casa (procurava só "samsung-a12"); o "a12-cofre" é outro nó (Vaultwarden) e não serve ao adb
+        if !(nome.contains("samsung-a12") || nome.contains("galaxy-a12")) || nome.contains("cofre") {
             return None;
         }
         par.get("TailscaleIPs")?.as_array()?.iter().filter_map(Value::as_str).find(|i| i.starts_with("100.")).map(str::to_string)
@@ -2658,6 +2660,10 @@ mod testes {
         let j = r#"{"Peer":{"a":{"HostName":"pc-x","TailscaleIPs":["100.1.1.1"]},"b":{"HostName":"samsung-a12","DNSName":"samsung-a12.tail.ts.net.","TailscaleIPs":["fd7a::1","100.64.0.2"]}}}"#;
         assert_eq!(ip_da_tailnet(j), Some("100.64.0.2".to_string()));
         assert_eq!(ip_da_tailnet("lixo"), None);
+        // nome novo (09/12) e o nó do cofre, que tem "a12" no nome mas não é o celular do adb
+        let novo = r#"{"Peer":{"k1":{"HostName":"a12-cofre","DNSName":"a12-cofre.x.ts.net.","TailscaleIPs":["100.64.0.1"]},
+            "k2":{"HostName":"Galaxy A12","DNSName":"galaxy-a12.x.ts.net.","TailscaleIPs":["fd7a::1","100.64.0.2"]}}}"#;
+        assert_eq!(ip_da_tailnet(novo), Some("100.64.0.2".to_string()));
         assert!(so_leitura(SCRIPT_REDE_LOCAL));
     }
 
